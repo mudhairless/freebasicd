@@ -18,7 +18,46 @@ the plugin is enabled, which is why this step comes first.
 **Settings → Configure Kate… → LSP Client**, then the **Server Config** tab.
 It shows the JSON Kate merges into its built-in server list, at
 `~/.config/kate/lspclient/settings.json`. Add one entry to its `servers`
-object:
+object. The entry shape changed in Kate 26.12, so use the form for your
+version.
+
+### Kate 26.12 and later
+
+Kate 26.12 allows more than one server per language. Each language entry
+holds an inner `servers` object, and the server definition sits inside it:
+
+```json
+{
+  "servers": {
+    "freebasic": {
+      "highlightingModeRegex": "^FreeBASIC$",
+      "servers": {
+        "freebasicd": {
+          "command": ["/usr/local/bin/freebasicd"],
+          "rootIndicationFileNames": [".git", "freebasicd.toml"]
+        }
+      }
+    }
+  }
+}
+```
+
+- `highlightingModeRegex` matches the language name Kate's own syntax
+  definition uses, and that match is how the plugin ties a buffer to this
+  entry. If you rename your syntax definition, change the pattern to match
+  the new name.
+- `command` is a list. Give an absolute path: the plugin looks the binary up in
+  `PATH` and warns if it does not find it, and an absolute path also keeps the
+  answer from depending on what Kate's environment happens to be.
+- `rootIndicationFileNames` is how Kate picks the project root it sends as
+  `rootUri`. `.git` covers a normal checkout; `freebasicd.toml` covers a
+  directory that has no VCS and where the server's settings file marks the
+  project anyway.
+
+### Before Kate 26.12
+
+Older Kate takes the flat form, with the same fields directly on the
+language entry:
 
 ```json
 {
@@ -31,17 +70,11 @@ object:
 }
 ```
 
-- `FreeBASIC` is the language name Kate's own syntax definition uses, and that
-  is how the plugin matches a buffer to a server. It is case-insensitive. If
-  you ever rename your syntax definition, add
-  `"highlightingModeRegex": "^FreeBASIC$"` to the entry instead.
-- `command` is a list. Give an absolute path: the plugin looks the binary up in
-  `PATH` and warns if it does not find it, and an absolute path also keeps the
-  answer from depending on what Kate's environment happens to be.
-- `rootIndicationFileNames` is how Kate picks the project root it sends as
-  `rootUri`. `.git` covers a normal checkout; `freebasicd.toml` covers a
-  directory that has no VCS and where the server's settings file marks the
-  project anyway.
+`FreeBASIC` is the language name Kate's syntax definition uses, and the
+plugin matches it case-insensitively. If Kate warns "Found old LSP config
+format for language 'freebasic'", you are on Kate 26.12 or later with this
+flat form. The server does not start until you move to the nested form
+above.
 
 The page validates the JSON as you type. Save, and Kate re-reads the
 configuration immediately.
